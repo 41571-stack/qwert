@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic Harvest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --text-color: #c9d1d9;
+            --primary-color: #238636;
+            --secondary-color: #58a6ff;
+            --highlight-color: #f0f6fc;
+            --border-color: #30363d;
+            --plot-color: #21262d;
+        }
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            flex-direction: column;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            height: calc(100vh - 40px);
+            max-height: 800px;
+            padding: 20px;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--border-color), #444c56);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        .header .info {
+            display: flex;
+            gap: 20px;
+        }
+        .header .info div {
+            padding: 8px 15px;
+            background-color: var(--plot-color);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            text-shadow: 0 0 5px var(--secondary-color);
+        }
+        .game-area {
+            flex-grow: 1;
+            display: flex;
+            gap: 20px;
+        }
+        .canvas-container {
+            flex-grow: 1;
+            position: relative;
+            background-color: var(--plot-color);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .ui-panel {
+            width: 300px;
+            background: linear-gradient(135deg, var(--border-color), #21262d);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+        .ui-panel h2 {
+            margin: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            text-align: center;
+            text-transform: uppercase;
+        }
+        button, .modal button {
+            background-color: var(--primary-color);
+            color: var(--highlight-color);
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+        }
+        button:hover, .modal button:hover {
+            background-color: #2ea043;
+            transform: translateY(-2px);
+        }
+        button:active, .modal button:active {
+            transform: translateY(0);
+        }
+        .inventory, .shop-items, .travel-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .inventory-item, .shop-item, .planet-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background-color: var(--plot-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: var(--bg-color);
+            border: 2px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            max-width: 500px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .modal-content h3 {
+            margin: 0;
+            text-align: center;
+            color: var(--secondary-color);
+            text-shadow: 0 0 10px var(--secondary-color);
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .close-button:hover {
+            color: var(--highlight-color);
+        }
+        .message-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--highlight-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 1000;
+        }
+        .message-box.show {
+            opacity: 1;
+        }
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+                padding: 10px;
+            }
+            .game-area {
+                flex-direction: column;
+            }
+            .ui-panel {
+                width: 100%;
+                order: 2;
+            }
+            .canvas-container {
+                height: 300px;
+                order: 1;
+            }
+            .header {
+                flex-direction: column;
+                gap: 10px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="font-size: 2em; margin: 0; color: var(--secondary-color);">Galactic Harvest</h1>
+            <div class="info">
+                <div id="money-display">เงิน: 💰 0</div>
+                <div id="current-planet-display">ดาว: โลก</div>
+            </div>
+        </div>
+        <div class="game-area">
+            <div class="canvas-container">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+            <div class="ui-panel">
+                <h2>การจัดการฟาร์ม</h2>
+                <div id="farm-actions">
+                    <button id="plant-button">ปลูกพืช</button>
+                    <button id="water-button">รดน้ำ</button>
+                    <button id="harvest-button">เก็บเกี่ยว</button>
+                </div>
+                <h2>คลังสินค้า</h2>
+                <div class="inventory" id="inventory-list">
+                    <!-- Inventory items will be added here by JS -->
+                </div>
+                <h2>การเดินทาง</h2>
+                <button id="travel-button">เดินทางในอวกาศ</button>
+                <h2>ระบบเศรษฐกิจ</h2>
+                <button id="shop-button">ร้านค้า</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shop-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-button" onclick="closeModal('shop')">&times;</button>
+            <h3>ร้านค้าพ่อค้าต่างดาว</h3>
+            <div class="shop-items" id="shop-list">
+                <!-- Shop items will be added here by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="travel-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-button" onclick="closeModal('travel')">&times;</button>
+            <h3>เลือกจุดหมายปลายทาง</h3>
+            <div class="travel-options" id="travel-list">
+                <!-- Travel options will be added here by JS -->
+            </div>
+        </div>
+    </div>
+    
+    <div class="message-box" id="message-box"></div>
+
+    <script>
+        // Game state and variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let money = 100;
+        let currentPlanet = 'โลก';
+        let farmPlots = [];
+        let inventory = {};
+        let plants = {
+            'เมล็ดพันธุ์': { emoji: '🌱', sellPrice: 5, buyPrice: 10, product: 'พืชผล' },
+            'พืชผล': { emoji: '🥬', sellPrice: 20, product: null, stage: 0 },
+        };
+        const plantStages = ['🌱', '🌿', '🌾', '🥬'];
+
+        // UI elements
+        const moneyDisplay = document.getElementById('money-display');
+        const planetDisplay = document.getElementById('current-planet-display');
+        const inventoryList = document.getElementById('inventory-list');
+        const shopModal = document.getElementById('shop-modal');
+        const travelModal = document.getElementById('travel-modal');
+        const shopList = document.getElementById('shop-list');
+        const travelList = document.getElementById('travel-list');
+        const messageBox = document.getElementById('message-box');
+
+        // Game dimensions
+        let plotSize = 80;
+        let plotGap = 20;
+        let plotsPerRow = 5;
+
+        // Game functions
+        function updateUI() {
+            moneyDisplay.textContent = `เงิน: 💰 ${money}`;
+            planetDisplay.textContent = `ดาว: ${currentPlanet}`;
+            updateInventoryList();
+        }
+
+        function updateInventoryList() {
+            inventoryList.innerHTML = '';
+            for (const item in inventory) {
+                if (inventory[item] > 0) {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'inventory-item';
+                    itemDiv.innerHTML = `<span>${plants[item].emoji} ${item}</span><span>x ${inventory[item]}</span>`;
+                    inventoryList.appendChild(itemDiv);
+                }
+            }
+        }
+
+        function showMessage(message, duration = 3000) {
+            messageBox.textContent = message;
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, duration);
+        }
+
+        function initializeFarm(numPlots) {
+            farmPlots = [];
+            for (let i = 0; i < numPlots; i++) {
+                farmPlots.push({
+                    state: 'empty', // 'empty', 'planted', 'watered', 'ready'
+                    cropType: null,
+                    growthStage: 0
+                });
+            }
+        }
+
+        function drawFarm() {
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+            // Calculate center of plots
+            const totalPlotWidth = plotsPerRow * plotSize + (plotsPerRow - 1) * plotGap;
+            const startX = (canvasWidth - totalPlotWidth) / 2;
+            const startY = (canvasHeight - totalPlotWidth) / 2;
+
+            for (let i = 0; i < farmPlots.length; i++) {
+                const row = Math.floor(i / plotsPerRow);
+                const col = i % plotsPerRow;
+                const x = startX + col * (plotSize + plotGap);
+                const y = startY + row * (plotSize + plotGap);
+
+                ctx.fillStyle = farmPlots[i].state === 'empty' ? var_to_rgb('--plot-color') : '#38883a';
+                ctx.fillRect(x, y, plotSize, plotSize);
+                ctx.strokeStyle = var_to_rgb('--border-color');
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, plotSize, plotSize);
+
+                if (farmPlots[i].cropType) {
+                    const emoji = plantStages[farmPlots[i].growthStage];
+                    ctx.font = '50px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(emoji, x + plotSize / 2, y + plotSize / 2);
+                }
+            }
+        }
+
+        function var_to_rgb(cssVar) {
+            const style = getComputedStyle(document.body);
+            return style.getPropertyValue(cssVar).trim();
+        }
+
+        function openModal(modalType) {
+            if (modalType === 'shop') {
+                generateShopList();
+                shopModal.style.display = 'flex';
+            } else if (modalType === 'travel') {
+                generateTravelList();
+                travelModal.style.display = 'flex';
+            }
+        }
+
+        function closeModal(modalType) {
+            if (modalType === 'shop') {
+                shopModal.style.display = 'none';
+            } else if (modalType === 'travel') {
+                travelModal.style.display = 'none';
+            }
+        }
+
+        function generateShopList() {
+            shopList.innerHTML = '';
+            for (const item in plants) {
+                const plant = plants[item];
+                if (plant.buyPrice) {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'shop-item';
+                    itemDiv.innerHTML = `
+                        <span>${plant.emoji} ${item}</span>
+                        <span>ราคา: ${plant.buyPrice}</span>
+                        <button onclick="buyItem('${item}')">ซื้อ</button>
+                    `;
+                    shopList.appendChild(itemDiv);
+                }
+            }
+            // Add a sell section
+            const sellSection = document.createElement('div');
+            sellSection.innerHTML = '<h3>ขายพืชผล</h3>';
+            shopList.appendChild(sellSection);
+            for (const item in inventory) {
+                if (inventory[item] > 0 && plants[item].sellPrice) {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'shop-item';
+                    itemDiv.innerHTML = `
+                        <span>${plants[item].emoji} ${item}</span>
+                        <span>จำนวน: ${inventory[item]}</span>
+                        <span>ราคาขาย: ${plants[item].sellPrice}</span>
+                        <button onclick="sellItem('${item}')">ขาย</button>
+                    `;
+                    shopList.appendChild(itemDiv);
+                }
+            }
+        }
+
+        function generateTravelList() {
+            travelList.innerHTML = '';
+            const planets = ['โลก', 'ดาวอังคาร', 'ดาวพฤหัส'];
+            planets.forEach(planet => {
+                const planetDiv = document.createElement('div');
+                planetDiv.className = 'planet-item';
+                planetDiv.innerHTML = `<span>${getPlanetEmoji(planet)} ${planet}</span><button onclick="travelTo('${planet}')">เดินทาง</button>`;
+                travelList.appendChild(planetDiv);
+            });
+        }
+        
+        function getPlanetEmoji(planetName) {
+            switch (planetName) {
+                case 'โลก': return '🌍';
+                case 'ดาวอังคาร': return '🔴';
+                case 'ดาวพฤหัส': return '🪐';
+                default: return '🌌';
+            }
+        }
+
+        function buyItem(item) {
+            const price = plants[item].buyPrice;
+            if (money >= price) {
+                money -= price;
+                inventory[item] = (inventory[item] || 0) + 1;
+                updateUI();
+                showMessage(`ซื้อ ${item} สำเร็จ!`);
+            } else {
+                showMessage('เงินไม่พอ!');
+            }
+            generateShopList(); // Refresh shop list
+        }
+
+        function sellItem(item) {
+            const price = plants[item].sellPrice;
+            if (inventory[item] > 0) {
+                money += price;
+                inventory[item]--;
+                updateUI();
+                showMessage(`ขาย ${item} สำเร็จ!`);
+            } else {
+                showMessage(`คุณไม่มี ${item} ที่จะขาย`);
+            }
+            generateShopList(); // Refresh shop list
+        }
+
+        function travelTo(planet) {
+            currentPlanet = planet;
+            closeModal('travel');
+            updateUI();
+            showMessage(`เดินทางถึง ${planet} แล้ว!`);
+            // Here you could change available crops, prices, etc.
+        }
+
+        // Game actions
+        document.getElementById('plant-button').addEventListener('click', () => {
+            const seed = 'เมล็ดพันธุ์';
+            if (inventory[seed] > 0) {
+                const emptyPlotIndex = farmPlots.findIndex(plot => plot.state === 'empty');
+                if (emptyPlotIndex !== -1) {
+                    farmPlots[emptyPlotIndex].state = 'planted';
+                    farmPlots[emptyPlotIndex].cropType = seed;
+                    farmPlots[emptyPlotIndex].growthStage = 0;
+                    inventory[seed]--;
+                    updateUI();
+                    showMessage('ปลูกพืชแล้ว');
+                } else {
+                    showMessage('ไม่มีพื้นที่ว่างสำหรับปลูก');
+                }
+            } else {
+                showMessage('ไม่มีเมล็ดพันธุ์');
+            }
+        });
+
+        document.getElementById('water-button').addEventListener('click', () => {
+            const wateredPlots = farmPlots.filter(plot => plot.state === 'planted');
+            if (wateredPlots.length > 0) {
+                wateredPlots.forEach(plot => {
+                    plot.state = 'watered';
+                });
+                showMessage('รดน้ำพืชแล้ว');
+            } else {
+                showMessage('ไม่มีพืชที่ต้องรดน้ำ');
+            }
+        });
+        
+        document.getElementById('harvest-button').addEventListener('click', () => {
+            const readyPlots = farmPlots.filter(plot => plot.growthStage >= plantStages.length - 1);
+            if (readyPlots.length > 0) {
+                readyPlots.forEach(plot => {
+                    const product = plants[plot.cropType].product;
+                    inventory[product] = (inventory[product] || 0) + 1;
+                    plot.state = 'empty';
+                    plot.cropType = null;
+                    plot.growthStage = 0;
+                });
+                updateUI();
+                showMessage('เก็บเกี่ยวพืชผลแล้ว!');
+            } else {
+                showMessage('ยังไม่มีพืชที่พร้อมเก็บเกี่ยว');
+            }
+        });
+
+        document.getElementById('shop-button').addEventListener('click', () => openModal('shop'));
+        document.getElementById('travel-button').addEventListener('click', () => openModal('travel'));
+
+        // Game loop
+        function gameLoop() {
+            // Grow crops
+            farmPlots.forEach(plot => {
+                if (plot.state === 'watered' && plot.growthStage < plantStages.length - 1) {
+                    plot.growthStage++;
+                    plot.state = 'planted'; // Reset state to require watering again
+                }
+            });
+
+            drawFarm();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize and start the game
+        window.onload = function() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            initializeFarm(16);
+            updateUI();
+            showMessage('ยินดีต้อนรับสู่ Galactic Harvest!');
+            gameLoop();
+        };
+
+        window.addEventListener('resize', () => {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        });
+    </script>
+</body>
+</html>
